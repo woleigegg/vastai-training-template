@@ -1,0 +1,18 @@
+[job]
+entrypoint = "examples.fashion_mnist:main"
+
+[inputs.fashion]
+repo = "Beccsss/fashion-mnist-data"
+type = "dataset"
+revision = "5c67cabaf0a4e8265ed7863d8097cda393c8973c"
+patterns = ["*-ubyte.gz"]
+
+[params]
+epochs = 12
+batch_size = 256
+learning_rate = 0.002
+seed = 20261226
+checkpoint_epochs = 4
+log_steps = 10
+# Opt in to kill this worker five batches after the first Hub checkpoint.
+simulate_preemption = false

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 312" width="1080" height="312" role="img" aria-labelledby="title desc">
+  <title id="title">Vast Lab</title>
+  <desc id="desc">The Lab CLI deploys a GitHub revision to either Vast.ai machine. Only the checkpoint crosses from GPU A to GPU B through Hugging Face Hub. Both use the same SwanLab run.</desc>
+  <defs>
+    <g id="gpu" fill="none" stroke-width="2" stroke-linejoin="round">
+      <rect x="4" y="4" width="26" height="26" rx="4"/>
+      <rect x="11" y="11" width="12" height="12" rx="1"/>
+      <path d="M11 0v4m6-4v4m6-4v4M11 30v4m6-4v4m6-4v4M0 11h4m-4 6h4m-4 6h4m26-12h4m-4 6h4m-4 6h4"/>
+    </g>
+  </defs>
+  <rect width="1080" height="312" rx="18" fill="#0c1726"/>
+  <g fill="none" stroke="#8ba6be" stroke-width="2" stroke-linejoin="round">
+    <path d="M244 64H425m-9-6 9 6-9 6"/>
+    <path d="M652 64H829m-9-6 9 6-9 6"/>
+    <path d="M472 95v17q0 16-16 16H174q-16 0-16 16v35m-6-9 6 9 6-9"/>
+    <path d="M608 95v17q0 16 16 16h282q16 0 16 16v35m-6-9 6 9 6-9"/>
+    <path d="M275 232H399m-9-6 9 6-9 6"/>
+    <path d="M678 232H802m-9-6 9 6-9 6"/>
+  </g>
+  <g fill="#12253a" stroke="#34526d" stroke-width="1.5">
+    <rect x="428" y="33" width="224" height="62" rx="12"/>
+    <rect x="41" y="182" width="234" height="100" rx="12" stroke="#609aff"/>
+    <rect x="402" y="182" width="276" height="100" rx="12" stroke="#d4a249"/>
+    <rect x="805" y="182" width="234" height="100" rx="12" stroke="#3bceac"/>
+  </g>
+  <g font-family="ui-monospace,Consolas,monospace" font-size="16" fill="#bed2e5" text-anchor="middle">
+    <text x="336" y="52">git archive</text>
+    <text x="742" y="52">metrics</text>
+    <text x="288" y="156" fill="#8bbaff">lab run</text>
+    <text x="780" y="156" fill="#59e8c5">lab resume</text>
+    <text x="339" y="218">save</text>
+    <text x="742" y="218">restore</text>
+  </g>
+  <g fill="none" stroke="#e0edff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M84 52v24m0-12q19 0 19-11"/>
+    <circle cx="84" cy="49" r="4" fill="#0c1726"/><circle cx="84" cy="79" r="4" fill="#0c1726"/><circle cx="103" cy="49" r="4" fill="#0c1726"/>
+    <path d="m469 54 11 10-11 10m16 0h12" stroke="#59e8c5"/>
+    <path d="M853 74l9-11 8 6 12-18" stroke="#59e8c5"/>
+    <g stroke="#ffd379">
+      <ellipse cx="440" cy="220" rx="15" ry="6"/>
+      <path d="M425 220v24a15 6 0 0 0 30 0v-24m-30 12a15 6 0 0 0 30 0"/>
+    </g>
+  </g>
+  <use href="#gpu" x="70" y="215" stroke="#8bbaff"/>
+  <use href="#gpu" x="834" y="215" stroke="#59e8c5"/>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25" font-weight="600" fill="#f2f7ff">
+    <text x="125" y="73">GitHub</text>
+    <text x="517" y="73">Lab CLI</text>
+    <text x="898" y="73">SwanLab</text>
+    <text x="124" y="229">GPU A</text>
+    <text x="475" y="229">Hugging Face</text>
+    <text x="888" y="229">GPU B</text>
+  </g>
+  <g font-family="Segoe UI,Arial,sans-serif" font-size="18" fill="#bed2e5">
+    <text x="125" y="255">Vast.ai</text>
+    <text x="475" y="255">Hub checkpoint</text>
+    <text x="889" y="255">Vast.ai</text>
+  </g>
+</svg>

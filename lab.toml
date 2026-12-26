@@ -1,0 +1,40 @@
+[compute]
+# Preferences for the agent. Lab never bids or rents a machine.
+template = "PyTorch (Vast)"
+gpu = "RTX 4090"
+count = 1
+disk_gb = 50
+
+[environment]
+# auto prefers the template's /venv/main/bin/python, then python3.
+python = "auto"
+# Use preinstalled to skip pip entirely.
+install = "missing"
+
+[limits]
+# Per instance, including startup and time spent waiting for a GPU.
+max_minutes = 60
+budget_usd = 0.40
+transfer_reserve_usd = 0.05
+boot_minutes = 10
+wait_minutes = 20
+
+[storage]
+# Set LAB_HF_REPO locally or use a shared Hugging Face model repo here.
+repo = ""
+local_minutes = 5
+hub_minutes = 30
+
+[swanlab]
+project = "vast-lab"
+workspace = ""
+# auto, direct or ssh. Auto falls back to SSH during initialization.
+transport = "auto"
+
+[monitor]
+enabled = true
+interval_seconds = 5
+
+# Optional default task. Override with --task path/to/task.toml.
+[job]
+entrypoint = ""
