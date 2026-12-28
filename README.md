@@ -69,11 +69,20 @@ Choose an SSH-enabled Linux template with Python 3.11+. The example uses [PyTorc
 Replace `12345678` with the **instance ID** returned by Vast.
 
 ```sh
-uv run lab run demo-01 --task examples/fashion_mnist.toml --instance 12345678 --on-exit stop
+uv run lab run demo-01 --task examples/fashion_mnist.toml --instance 12345678
 ```
 
 > [!IMPORTANT]
-> Keep the controller online. After attachment, `--on-exit stop` preserves the disk and can incur storage charges. `--on-exit destroy` permanently deletes the instance and any unsynced progress, including on error or Ctrl+C. If preflight fails before attachment, the caller still owns cleanup.
+> **Lab never destroys instances.** Remove the retired `--on-exit` option and its value from old commands. Billing can continue after success, errors, Ctrl+C or failed preflight. Arrange independent monitoring before launch. You or your agent should verify the worker, saved progress and charges before resuming, stopping or releasing the instance. Losing SSH can affect the remote worker.
+
+| Local event | What to check |
+| --- | --- |
+| `completed` | The process returned successfully. Verify final weights, report, checkpoints and charges before releasing anything. |
+| `interrupted` | Check the error, Vast status, session lock and remote processes. A single `missing` status, empty record or failed query cannot establish that the instance is gone. |
+| `limit_reached`, `stop_unconfirmed` | Check billing immediately. Only the per-instance rent or duration limit can trigger an automatic stop. Lab rechecks identity first and preserves the disk. |
+| `stopped` | Stop confirmed. Check storage charges and unsynced progress. |
+
+These events include `needs_review: true`. An independent monitor must read the events. `lab status` does not wake an agent. Budget checks end when the controller exits. Track cumulative costs separately and allow for rent and traffic until the next check.
 
 ### 4. Resume on another host
 
@@ -81,11 +90,11 @@ Confirm the previous worker cannot restart. Use the original Git commit, task fi
 
 ```sh
 uv run lab check demo-01 --task examples/fashion_mnist.toml --resume
-uv run lab resume demo-01 --task examples/fashion_mnist.toml --instance 23456789 --from-hub --on-exit stop
+uv run lab resume demo-01 --task examples/fashion_mnist.toml --instance 23456789 --from-hub
 uv run lab status demo-01
 ```
 
-`--from-hub` creates an isolated workspace and empty Hub cache. Without it, Lab prefers a complete local snapshot if it is at least as recent as the Hub checkpoint. `status` reads the last local event from `.lab/`. Check the Vast console for live state and destroy idle instances.
+`--from-hub` creates an isolated workspace and empty Hub cache while retaining the session lock on the same host. Without it, Lab prefers local snapshots at least as recent as the Hub checkpoint. The task validates their contents. `status` reads the last local event from `.lab/`. Check the Vast console for live state.
 
 ## Bring your own task
 
@@ -122,7 +131,7 @@ The task owns serialization. Include model, optimizer, scheduler, data position 
 ## What survives an interruption?
 
 - **Code** comes from `git archive HEAD`. The worker receives no GitHub credentials. Untracked files, submodule contents and Git LFS payloads are outside the archive.
-- **Checkpoints** live under `runs/<id>/checkpoints/<step>/`. Lab updates the files and `state.json` in [one commit](https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api#huggingface_hub.HfApi.create_commit). The current tree and local cache each keep two snapshots. Older revisions can still consume Hub storage.
+- **Checkpoints** live under `runs/<id>/checkpoints/<step>/`. Lab updates the files and `state.json` in [one commit](https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api#huggingface_hub.HfApi.create_commit). The first save after every launch or resume syncs immediately. The Hub tree keeps two snapshots. Local pruning to two snapshots happens only after a successful commit. Allow space for snapshots between uploads. Weight updates must include every previously published file.
 - **Progress** depends on the last completed save. By default the loop gets a local save hint every five minutes. The first save, the next save after 30 minutes, and a clean return sync pending state. A replacement machine can only recover uploaded progress.
 - **Metrics** use the same SwanLab experiment ID. Lab requires that experiment to exist when resuming from a checkpoint. Lost samples are not reconstructed.
 
@@ -150,7 +159,7 @@ Choose `swanlab.transport` in [lab.toml](lab.toml). Lab selects a route at worke
 
 The relay disables controller hardware probes and accepts finite numeric scalars, explicit steps and chart definitions. It does not forward media or arbitrary SDK calls. There is no mid-run transport switch. Permission errors and invalid configuration still fail.
 
-Look under **Hardware** in the custom charts for utilization, instance IDs and training progress. Each **Hardware M…** section contains machine-specific memory, temperature and power readings. The [independent monitor](src/lab/monitor.py) samples every five seconds by default, even when [SwanLab disables native monitoring on resume](https://github.com/SwanHubX/SwanLab/blob/v0.10.7/swanlab/sdk/cmd/init.py#L635-L646). Without NVML, CPU and memory sampling remain available.
+Look under **Hardware** for utilization, instance IDs, training progress, free disk space and download speed. Traffic counters start with each worker and reset on restart. Use the provider's invoices for billing. Each **Hardware M…** section contains machine-specific memory, temperature and power readings. The [independent monitor](src/lab/monitor.py) samples every five seconds by default, even when [SwanLab disables native monitoring on resume](https://github.com/SwanHubX/SwanLab/blob/v0.10.7/swanlab/sdk/cmd/init.py#L635-L646). Without NVML, CPU and memory sampling remain available.
 
 </details>
 

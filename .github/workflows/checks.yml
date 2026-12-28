@@ -33,6 +33,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run --no-sync ruff check src
       - run: uv run --no-sync ruff format --check src
+      - run: uv run --no-sync python -m unittest discover -s tests
       - run: uv run --no-sync lab plan
       - name: Check optional example
         if: ${{ hashFiles('examples/fashion_mnist.toml') != '' }}

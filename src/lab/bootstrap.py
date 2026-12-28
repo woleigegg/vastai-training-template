@@ -18,17 +18,19 @@ def main():
     if not re.fullmatch("[0-9a-f]{32}", plan["session"]):
         raise ValueError("Invalid session")
     root = Path("/workspace/lab") / plan["session"]
-    if request.get("from_hub"):
-        if not re.fullmatch("[0-9a-f]{32}", request["attempt"]):
-            raise ValueError("Invalid attempt")
-        root = root.with_name(f"{root.name}-{request['attempt']}")
     root.mkdir(parents=True, exist_ok=True)
-    os.chdir(root)
-    with Path(".lock").open("a") as lock:
+    # A cold restore isolates the cache, but it must still respect the session lock.
+    with (root / ".lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return 75
+        if request.get("from_hub"):
+            if not re.fullmatch("[0-9a-f]{32}", request["attempt"]):
+                raise ValueError("Invalid attempt")
+            root = root.with_name(f"{root.name}-{request['attempt']}")
+            root.mkdir(exist_ok=True)
+        os.chdir(root)
         return launch(request, lock.fileno())
 
 
@@ -71,6 +73,8 @@ def launch(request, lock_fd):
         "LAB_RUN_ID": request["run_id"],
         "LAB_HF_REPO": request["storage_repo"],
         "LAB_INSTANCE_ID": str(request.get("instance_id") or ""),
+        "LAB_HOURLY_USD": str(request["hourly_usd"]),
+        "LAB_START_DATE": str(request["start_date"]),
         "LAB_MACHINE_ID": str(request.get("machine_id") or ""),
         "LAB_PLAN": json.dumps(request["plan"]),
     }

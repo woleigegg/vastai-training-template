@@ -131,7 +131,7 @@ def vast_error(stderr: bytes) -> dict | None:
             data = json.loads(line)
         except ValueError:
             continue
-        if isinstance(data, dict) and data.get("error"):
+        if isinstance(data, dict) and (data.get("error") or data.get("success") is False):
             return data
     return None
 

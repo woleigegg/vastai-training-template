@@ -69,11 +69,20 @@ uv run lab check demo-01 --task examples/fashion_mnist.toml
 将 `12345678` 替换为 Vast 创建成功后返回的**实例 ID**。
 
 ```sh
-uv run lab run demo-01 --task examples/fashion_mnist.toml --instance 12345678 --on-exit stop
+uv run lab run demo-01 --task examples/fashion_mnist.toml --instance 12345678
 ```
 
 > [!IMPORTANT]
-> 调度期间保持本机在线。Lab 接管后，`--on-exit stop` 停机并保留磁盘，可能继续收费。`--on-exit destroy` 会永久销毁实例，未同步的进度也会丢失，异常或 Ctrl+C 同样生效。若预检失败、Lab 尚未接管，实例仍需自行处理。
+> **Lab 不会销毁实例。** 已移除 `--on-exit`，请从旧命令中删去这个选项及其值。正常完成、异常、Ctrl+C 或预检失败后，实例都可能继续计费。启动前安排独立巡检。控制器退出后，由你或 Agent 核验训练进程、存档和费用，再决定继续、停机或释放。断开 SSH 可能影响远端进程。
+
+| 本地事件 | 巡检动作 |
+| --- | --- |
+| `completed` | 进程正常返回。核验最终权重、报告、检查点和账单后再处理实例。 |
+| `interrupted` | 查看异常、Vast 状态、会话锁和远端进程。单次 `missing`、空记录或查询失败都不能证明实例已丢失。 |
+| `limit_reached`、`stop_unconfirmed` | 立即核对是否仍在计费。只有控制器检测到单机租金或时长到限且复核实例身份后，才会尝试停机保盘。 |
+| `stopped` | 已确认停机。核对磁盘费用和未上传的存档。 |
+
+以上事件带有 `needs_review: true`，供巡检读取。`lab status` 不会主动唤醒 Agent。控制器退出后不再执行预算检查，巡检必须独立核算总预算，预留下一次检查前的租金和流量费用。
 
 ### 4. 换机恢复
 
@@ -81,11 +90,11 @@ uv run lab run demo-01 --task examples/fashion_mnist.toml --instance 12345678 --
 
 ```sh
 uv run lab check demo-01 --task examples/fashion_mnist.toml --resume
-uv run lab resume demo-01 --task examples/fashion_mnist.toml --instance 23456789 --from-hub --on-exit stop
+uv run lab resume demo-01 --task examples/fashion_mnist.toml --instance 23456789 --from-hub
 uv run lab status demo-01
 ```
 
-`--from-hub` 使用独立工作目录和空 HF 缓存。省略时，如果本地完整存档与 HF 相同或更新，Lab 优先读取本地存档。`status` 显示 `.lab/` 中最后一条本地事件。实时状态请查看 Vast 控制台，完成后及时销毁闲置实例。
+`--from-hub` 使用独立工作目录和空 HF 缓存，同机仍使用原会话锁。省略时，Lab 优先读取步数等于或高于 HF 的本地存档。任务负责核验文件内容。`status` 显示 `.lab/` 中最后一条本地事件。实时状态请查看 Vast 控制台。
 
 ## 接入自己的任务
 
@@ -122,7 +131,7 @@ batch_size = 64
 ## 中断后能保留什么？
 
 - **代码**来自 `git archive HEAD`。远端无需 GitHub 凭证。未跟踪文件、子模块内容和 Git LFS 实体不会随包发送。
-- **检查点**位于 `runs/<id>/checkpoints/<step>/`。文件和 `state.json` 通过[同一次提交](https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api#huggingface_hub.HfApi.create_commit)更新。本地缓存和 HF 最新目录各保留两份，历史提交仍可能占用空间。
+- **检查点**位于 `runs/<id>/checkpoints/<step>/`。文件和 `state.json` 通过[同一次提交](https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api#huggingface_hub.HfApi.create_commit)更新。每次启动或恢复后的首次保存立即同步。HF 当前目录保留最近两份，提交成功后本地才清理至最近两份。请为两次同步间的快照留足磁盘。重新发布权重时必须包含已有清单中的全部文件。
 - **训练进度**取决于最近一次完整存档。默认每 5 分钟提示本地保存。首次保存、距上次上传满 30 分钟后的下一次保存、任务正常返回时会同步待上传的状态。换机只能恢复已经上传的进度。
 - **实验指标**沿用原 SwanLab 实验 ID。从检查点恢复时，原实验必须存在。中断期间缺失的采样点无法补录。
 
@@ -150,7 +159,7 @@ batch_size = 64
 
 中继关闭本机硬件探针，支持有限数值标量、显式步数和图表定义，不转发媒体或任务自行调用的 SDK 函数。训练过程中不热切换。权限或配置错误会直接报错。
 
-打开自定义图表中的 **Hardware** 可查看利用率、实例 ID 和训练进度。各个 **Hardware M…** 分组展示对应机器的内存、显存、温度和功耗。[独立监控模块](src/lab/monitor.py)默认每 5 秒采样一次，即使 [SwanLab 在恢复时关闭原生采集](https://github.com/SwanHubX/SwanLab/blob/v0.10.7/swanlab/sdk/cmd/init.py#L635-L646)，自定义指标仍可续写。缺少 NVML 时继续采集 CPU 和内存。
+打开自定义图表中的 **Hardware** 可查看利用率、实例 ID、训练进度、磁盘余量和下载速度。收发流量从本次 Worker 开始采样时计算，重启后重新计数，结算以实际账单为准。各个 **Hardware M…** 分组展示对应机器的内存、显存、温度和功耗。[独立监控模块](src/lab/monitor.py)默认每 5 秒采样一次，即使 [SwanLab 在恢复时关闭原生采集](https://github.com/SwanHubX/SwanLab/blob/v0.10.7/swanlab/sdk/cmd/init.py#L635-L646)，自定义指标仍可续写。缺少 NVML 时继续采集 CPU 和内存。
 
 </details>
 

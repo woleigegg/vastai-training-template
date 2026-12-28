@@ -3,6 +3,7 @@
 import logging
 import os
 import re
+import time
 from contextlib import contextmanager, suppress
 from threading import Event, Thread
 
@@ -92,19 +93,30 @@ def _collect(tracker, run: Run, interval: float, stop: Event):
     tracker.define_metric("hardware/*", x_axis="_relative_time", section_name="Hardware")
     tracker.define_metric(f"{group}/*", x_axis="_relative_time", section_name=f"Hardware {host}")
     process = psutil.Process()
+    initial = previous = psutil.net_io_counters()
+    last = time.monotonic()
     with _gpu_readers() as (nvml, devices):
         psutil.cpu_percent()  # Prime the per-thread baseline before the first sample.
         stop.wait(0.1)
         while True:
             ram = psutil.virtual_memory()
+            io = psutil.net_io_counters()
+            now = time.monotonic()
             frame = {
                 **identity,
                 "hardware/train_step": run.progress_step,
                 "hardware/cpu_pct": psutil.cpu_percent(),
                 "hardware/ram_pct": ram.percent,
+                "hardware/disk_free_gib": psutil.disk_usage(".").free / 1024**3,
+                "hardware/download_mib_s": (io.bytes_recv - previous.bytes_recv)
+                / (now - last)
+                / MIB,
+                "hardware/received_gib": (io.bytes_recv - initial.bytes_recv) / 1024**3,
+                "hardware/sent_gib": (io.bytes_sent - initial.bytes_sent) / 1024**3,
                 f"{group}/process_rss_mib": process.memory_info().rss / MIB,
                 f"{group}/ram_capacity_mib": ram.total / MIB,
             }
+            previous, last = io, now
             for gpu in devices:
                 _sample_gpu(frame, group, nvml, *gpu)
             # Let SwanLab advance its resumed counter. Task metrics use explicit steps.

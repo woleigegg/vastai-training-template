@@ -7,6 +7,11 @@ from uuid import uuid4
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
 
+def check_snapshot(folder: Path):
+    if not any(p.is_file() and p.stat().st_size for p in folder.rglob("*")):
+        raise ValueError(f"检查点没有有效文件，请核对存档: {folder}")
+
+
 class Store:
     def __init__(self, repo: str, run_id: str):
         self.api = HfApi(token=True)
@@ -69,8 +74,7 @@ class Store:
             self.repo, revision=head, allow_patterns=[f"{prefix}/*"]
         )
         folder = Path(snapshot) / prefix
-        if not folder.is_dir() or not any(folder.iterdir()):
-            raise RuntimeError(f"远端检查点 {step} 不完整")
+        check_snapshot(folder)
         return folder
 
     def publish(self, state: dict, folder: Path, step: int | None = None) -> dict:
@@ -91,16 +95,19 @@ class Store:
                 raise ValueError("上传目录不能包含符号链接")
             if path.is_file():
                 files[path.relative_to(folder).as_posix()] = path
-        if not files:
-            raise ValueError(f"没有可上传的文件 {folder}")
+        if not files or not any(path.stat().st_size for path in files.values()):
+            raise ValueError(f"没有可上传的有效文件: {folder}")
 
         ops = [CommitOperationAdd(f"{prefix}/{name}", path) for name, path in files.items()]
         if step is not None and len(state["steps"]) == 2:
             old = state["steps"][0]
             ops.append(CommitOperationDelete(f"{self.root}/checkpoints/{old}/", is_folder=True))
         if step is None:
-            for old in set(state.get("weights", [])) - files.keys():
-                ops.append(CommitOperationDelete(f"{prefix}/{old}"))
+            if any(
+                name not in files or not files[name].stat().st_size
+                for name in state.get("weights", [])
+            ):
+                raise ValueError("此次发布缺少已有权重文件，保留原版本等待核对")
             updated["weights"] = sorted(files)
         ops.append(CommitOperationAdd(self.manifest, json.dumps(updated).encode()))
         self.api.create_commit(

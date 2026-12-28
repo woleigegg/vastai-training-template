@@ -110,7 +110,14 @@ def source_bundle(cfg: dict) -> tuple[str, bytes]:
         names = set(bundle.namelist())
         if not {f"{module}.py", f"{module}/__init__.py"} & names:
             raise ValueError(f"提交中没有入口模块 {module}")
-        if not {"lab.toml", "uv.lock", "pyproject.toml", "src/lab/worker.py"} <= names:
+        required = {
+            "lab.toml",
+            "uv.lock",
+            "pyproject.toml",
+            "src/lab/worker.py",
+            "src/lab/bootstrap.py",
+        }
+        if not required <= names:
             raise ValueError("请在项目根目录执行，并提交配置、锁文件和框架")
         for path in map(Path, names):
             if (

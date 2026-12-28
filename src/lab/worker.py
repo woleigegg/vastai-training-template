@@ -24,10 +24,14 @@ def main():
         entry = getattr(import_module(module), function)
         print(f"Lab {run_id} | step={run.step} | checkpoint={run.resume_dir}", flush=True)
         with monitor_hardware(tracker, run, cfg.get("monitor", {})):
+            run.prepare_inputs()
             entry(run)
             run.flush()
     except BaseException as exc:
-        tracker.finish(state="crashed", error=type(exc).__name__)
+        try:
+            tracker.finish(state="crashed", error=type(exc).__name__)
+        except Exception as tracking_error:  # noqa: BLE001 - preserve the original task error
+            exc.add_note(f"SwanLab finish failed: {type(tracking_error).__name__}")
         raise
     tracker.finish()
 

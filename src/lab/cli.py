@@ -34,12 +34,6 @@ def main() -> int:
                 "--from-hub", action="store_true", help="使用独立工作目录和空缓存，强制从 HF 恢复"
             )
         sub.add_argument("--instance", type=int, required=True, help="已租用的 Vast 实例 ID")
-        sub.add_argument(
-            "--on-exit",
-            choices=["stop", "destroy"],
-            required=True,
-            help="接管后退出时停止或永久销毁此实例",
-        )
     args = parser.parse_args()
     try:
         if args.action == "status":
@@ -86,8 +80,11 @@ def main() -> int:
                 args.instance,
                 plan,
                 archive,
-                args.on_exit,
                 from_hub=getattr(args, "from_hub", False),
+            )
+            print(
+                f"任务已返回。请核验产物和账单，并决定如何处理实例 {args.instance}。",
+                file=sys.stderr,
             )
         return 0
     except KeyboardInterrupt:
