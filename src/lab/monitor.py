@@ -109,15 +109,16 @@ def _collect(tracker, run: Run, interval: float, stop: Event):
                 "hardware/cpu_pct": psutil.cpu_percent(),
                 "hardware/ram_pct": ram.percent,
                 "hardware/disk_free_gib": psutil.disk_usage(".").free / 1024**3,
-                "hardware/download_mib_s": (io.bytes_recv - previous.bytes_recv)
-                / (now - last)
-                / MIB,
                 "hardware/received_gib": (io.bytes_recv - initial.bytes_recv) / 1024**3,
                 "hardware/sent_gib": (io.bytes_sent - initial.bytes_sent) / 1024**3,
                 f"{group}/process_rss_mib": process.memory_info().rss / MIB,
                 f"{group}/ram_capacity_mib": ram.total / MIB,
             }
-            previous, last = io, now
+            if now > last:
+                frame["hardware/download_mib_s"] = (
+                    (io.bytes_recv - previous.bytes_recv) / MIB / (now - last)
+                )
+                previous, last = io, now
             for gpu in devices:
                 _sample_gpu(frame, group, nvml, *gpu)
             # Let SwanLab advance its resumed counter. Task metrics use explicit steps.
