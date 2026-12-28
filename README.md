@@ -151,6 +151,8 @@ Compare `SAVED` and `RESTORE` file hashes, then compare `REPLAY` loss and model 
 
 Choose `swanlab.transport` in [lab.toml](lab.toml). Lab selects a route at worker startup.
 
+New hardware charts use SwanLab's default **Step** axis. If a historical chart is blank but its data exports correctly, edit its X-axis source in the hardware section or chart settings. Select **Step** or reselect **Relative Time** from the dropdown. SwanLab keeps [existing chart definitions](https://docs.swanlab.cn/api/py-define_metric.html) across runs. No data upload is needed.
+
 | Mode | Route | SwanLab key |
 | --- | --- | --- |
 | `auto` (default) | Try direct first. Fall back to SSH on [transient startup failures](https://docs.swanlab.cn/en/api/py-init.html), including HTTP 522. | Sent to the instance for the direct attempt |

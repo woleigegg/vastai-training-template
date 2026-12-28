@@ -90,8 +90,9 @@ def _collect(tracker, run: Run, interval: float, stop: Event):
         identity["hardware/machine_id"] = int(machine)
     if instance.isdecimal():
         identity["hardware/instance_id"] = int(instance)
-    tracker.define_metric("hardware/*", x_axis="_relative_time", section_name="Hardware")
-    tracker.define_metric(f"{group}/*", x_axis="_relative_time", section_name=f"Hardware {host}")
+    # Let SwanLab use Step. Explicit _relative_time can leave an empty chart in the web UI.
+    tracker.define_metric("hardware/*", section_name="Hardware")
+    tracker.define_metric(f"{group}/*", section_name=f"Hardware {host}")
     process = psutil.Process()
     initial = previous = psutil.net_io_counters()
     last = time.monotonic()

@@ -151,6 +151,8 @@ batch_size = 64
 
 在 [lab.toml](lab.toml) 设置 `swanlab.transport`。每次启动 Worker 时选择一次路径。
 
+新建的硬件图表使用 SwanLab 默认的 **Step** 横轴。若历史图表能导出数据却显示空白，请在对应硬件分区或图表设置中将 X 轴数据源改为 **Step**，或从下拉菜单重新选择 **Relative Time**。已有图表的[指标定义](https://docs.swanlab.cn/api/py-define_metric.html)不会在下一次训练时自动更新。无需重新上传数据。
+
 | 模式 | 上传方式 | SwanLab 密钥 |
 | --- | --- | --- |
 | `auto`（默认） | 优先直连，遇到 [SDK 判定的临时启动故障](https://docs.swanlab.cn/api/py-init.html)时切换到 SSH，包括 HTTP 522 | 尝试直连时已发送到实例 |
